@@ -1,9 +1,44 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="row justify-content-center align-items-center" style="min-height: 65vh;">
+@php
+    $pageBgImage = file_exists(public_path('images/bg-kos.jpeg'))
+        ? asset('images/bg-kos.jpeg')
+        : 'https://images.unsplash.com/photo-1554995207-c18c203602cb?auto=format&fit=crop&w=1600&q=80';
+@endphp
+
+<style>
+    body {
+        background: linear-gradient(rgba(16, 48, 24, 0.45), rgba(240, 253, 244, 0.65)),
+                    url('{{ $pageBgImage }}') center/cover no-repeat fixed !important;
+        min-height: 100vh;
+    }
+    .navbar {
+        background-color: rgba(255, 255, 255, 0.94) !important;
+        backdrop-filter: blur(8px);
+    }
+    .btn-google-oauth {
+        transition: all 0.2s ease;
+    }
+    .btn-google-oauth:hover {
+        background-color: #f8fafc !important;
+        border-color: #1b4d24 !important;
+        color: #1b4d24 !important;
+    }
+    .password-toggle-btn {
+        border-color: #dee2e6;
+        background-color: #ffffff;
+        color: #6c757d;
+    }
+    .password-toggle-btn:hover {
+        background-color: #f8f9fa;
+        color: #1b4d24;
+    }
+</style>
+
+<div class="row justify-content-center align-items-center py-4" style="min-height: 75vh;">
     <div class="col-md-5 col-lg-4">
-        <div class="bg-white rounded-4 p-4 p-md-5 shadow-sm border border-white">
+        <div class="bg-white rounded-4 p-4 p-md-5 shadow-lg border-0">
             <div class="text-center mb-4">
                 <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-2" style="width: 52px; height: 52px; background-color: #e8f3ea; color: #1b4d24;">
                     <i class="bi bi-house-door-fill fs-4"></i>
@@ -38,10 +73,25 @@
                             Lupa Password?
                         </a>
                     </div>
-                    <input type="password" name="password" class="form-control rounded-3 py-2" placeholder="••••••••" required>
+                    <div class="input-group">
+                        <input type="password"
+                               id="login_password"
+                               name="password"
+                               class="form-control py-2 border-end-0"
+                               style="border-top-left-radius: 0.5rem; border-bottom-left-radius: 0.5rem;"
+                               placeholder="••••••••"
+                               required>
+                        <button class="btn password-toggle-btn border-start-0 px-3"
+                                type="button"
+                                onclick="togglePassword('login_password', this)"
+                                style="border-top-right-radius: 0.5rem; border-bottom-right-radius: 0.5rem;"
+                                aria-label="Tampilkan atau sembunyikan password">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                    </div>
                 </div>
 
-                <button type="submit" class="btn-kos-solid w-100 py-2 border-0">
+                <button type="submit" class="btn-kos-solid w-100 py-2 border-0 fw-semibold">
                     Masuk Sekarang
                 </button>
             </form>
@@ -53,7 +103,7 @@
             </div>
 
             <a href="{{ route('google.login') }}"
-               class="btn btn-outline-secondary bg-white text-dark w-100 py-2 px-3 rounded-3 fw-semibold small d-flex align-items-center justify-content-center gap-2 text-nowrap">
+               class="btn btn-outline-secondary bg-white text-dark w-100 py-2 px-3 rounded-3 fw-semibold small d-flex align-items-center justify-content-center gap-2 text-nowrap btn-google-oauth">
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="18" height="18" class="flex-shrink-0">
                     <path fill="#FFC107" d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"/>
                     <path fill="#FF3D00" d="m6.306 14.691 6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"/>
@@ -72,4 +122,20 @@
         </div>
     </div>
 </div>
+
+<script>
+    function togglePassword(inputId, btn) {
+        const input = document.getElementById(inputId);
+        const icon = btn.querySelector('i');
+        if (input.type === 'password') {
+            input.type = 'text';
+            icon.classList.remove('bi-eye');
+            icon.classList.add('bi-eye-slash');
+        } else {
+            input.type = 'password';
+            icon.classList.remove('bi-eye-slash');
+            icon.classList.add('bi-eye');
+        }
+    }
+</script>
 @endsection

@@ -11,7 +11,7 @@
 
         <div class="bg-white rounded-4 p-4 p-md-5 shadow-sm border border-white">
             <h4 class="fw-bold text-dark mb-1">Edit Lokasi & Properti Kos</h4>
-            <p class="text-muted small mb-4">Perbarui kota, titik lokasi, atau detail properti {{ $kost->name }}</p>
+            <p class="text-muted small mb-4">Perbarui kota, titik lokasi, atau fasilitas properti {{ $kost->name }}</p>
 
             @if ($errors->any())
                 <div class="alert alert-danger small rounded-3">
@@ -48,8 +48,29 @@
                 </div>
 
                 <div class="mb-3">
-                    <label class="form-label fw-semibold small">Deskripsi Singkat</label>
-                    <textarea name="description" rows="2" class="form-control rounded-3">{{ old('description', $kost->description) }}</textarea>
+                    <label class="form-label fw-semibold small d-block mb-2">Fasilitas Kos (Centang yang tersedia)</label>
+                    @php
+                        $checkedFacilities = old('facilities', $selectedFacilities ?? []);
+                    @endphp
+                    <div class="border rounded-3 p-3 bg-light">
+                        <div class="row g-2">
+                            @foreach ($facilitiesList as $idx => $facility)
+                                <div class="col-6">
+                                    <div class="form-check">
+                                        <input class="form-check-input"
+                                               type="checkbox"
+                                               name="facilities[]"
+                                               value="{{ $facility }}"
+                                               id="facility_edit_{{ $idx }}"
+                                               {{ in_array($facility, $checkedFacilities) ? 'checked' : '' }}>
+                                        <label class="form-check-label small" for="facility_edit_{{ $idx }}">
+                                            {{ $facility }}
+                                        </label>
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
                 </div>
 
                 <div class="mb-4">

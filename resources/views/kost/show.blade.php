@@ -2,6 +2,9 @@
 
 @section('content')
 @php
+    $pageBgImage = file_exists(public_path('images/bg-kos.jpeg'))
+        ? asset('images/bg-kos.jpeg')
+        : 'https://images.unsplash.com/photo-1554995207-c18c203602cb?auto=format&fit=crop&w=1600&q=80';
     $fallbackImages = [
         'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?w=800',
         'https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?w=800',
@@ -10,13 +13,51 @@
     $mapsQuery = urlencode(trim($kost->name . ' ' . $kost->address . ' ' . $kost->area));
 @endphp
 
+<style>
+    body {
+        background: linear-gradient(135deg, rgba(16, 48, 24, 0.55) 0%, rgba(27, 77, 36, 0.42) 50%, rgba(240, 253, 244, 0.85) 100%),
+                    url('{{ $pageBgImage }}') center/cover no-repeat fixed !important;
+        min-height: 100vh;
+    }
+    .navbar {
+        background-color: rgba(255, 255, 255, 0.94) !important;
+        backdrop-filter: blur(8px);
+    }
+    .back-link-pill {
+        background-color: rgba(255, 255, 255, 0.92);
+        color: #1b4d24;
+        padding: 0.45rem 1rem;
+        border-radius: 999px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        transition: all 0.2s ease;
+    }
+    .back-link-pill:hover {
+        background-color: #ffffff;
+        color: #143d1c;
+        transform: translateX(-3px);
+    }
+    .room-card {
+        transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+    .room-card:hover {
+        transform: translateY(-6px);
+        box-shadow: 0 14px 28px rgba(27, 77, 36, 0.18) !important;
+    }
+    .room-card .room-img {
+        transition: transform 0.4s ease;
+    }
+    .room-card:hover .room-img {
+        transform: scale(1.04);
+    }
+</style>
+
 <div class="mb-4">
-    <a href="{{ route('home') }}" class="text-decoration-none small fw-semibold d-inline-flex align-items-center gap-1 mb-3" style="color: #1b4d24;">
+    <a href="{{ route('home') }}" class="text-decoration-none small fw-semibold d-inline-flex align-items-center gap-1 mb-3 back-link-pill">
         <i class="bi bi-arrow-left"></i> Kembali ke Pilihan Daerah & Kos
     </a>
 
     <div class="rounded-4 p-4 shadow-sm border-0 position-relative overflow-hidden"
-         style="background: linear-gradient(135deg, #ffffff 0%, #f3faf5 100%);">
+         style="background: linear-gradient(135deg, rgba(255, 255, 255, 0.98) 0%, rgba(243, 250, 245, 0.96) 100%);">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
             <div>
                 <span class="badge rounded-pill px-3 py-2 mb-2 fw-semibold" style="background-color: #dcfce7; color: #166534;">
@@ -198,20 +239,4 @@
         </div>
     @endforelse
 </div>
-
-<style>
-    .room-card {
-        transition: transform 0.25s ease, box-shadow 0.25s ease;
-    }
-    .room-card:hover {
-        transform: translateY(-6px);
-        box-shadow: 0 14px 28px rgba(27, 77, 36, 0.14) !important;
-    }
-    .room-card .room-img {
-        transition: transform 0.4s ease;
-    }
-    .room-card:hover .room-img {
-        transform: scale(1.04);
-    }
-</style>
 @endsection

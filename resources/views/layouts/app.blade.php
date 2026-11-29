@@ -10,6 +10,8 @@
         $globalBgImage = file_exists(public_path('images/bg-kos.jpeg'))
             ? asset('images/bg-kos.jpeg')
             : 'https://images.unsplash.com/photo-1554995207-c18c203602cb?auto=format&fit=crop&w=1600&q=80';
+        $adminWaDisplay = '0819822503';
+        $adminWaInternational = '62819822503';
     @endphp
     <style>
         body {
@@ -129,7 +131,7 @@
                         <h5 class="modal-title fw-bold mb-0" id="complaintModalLabel">
                             <i class="bi bi-chat-square-text-fill me-2"></i>Form Pengaduan & Kendala
                         </h5>
-                        <small class="text-white-50">Layanan Bantuan Admin KosApp: 081234567890</small>
+                        <small class="text-white-50">Layanan Bantuan Admin KosApp: {{ $adminWaDisplay }}</small>
                     </div>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
@@ -137,8 +139,8 @@
                 <form onsubmit="submitComplaint(event)">
                     <div class="modal-body p-4">
                         <div class="alert alert-success border-0 small py-2 px-3 rounded-3 d-flex align-items-center justify-content-between mb-3" style="background-color: #e8f3ea; color: #1b4d24;">
-                            <span><i class="bi bi-whatsapp me-1 fw-bold"></i> Hotline Admin: <strong>081234567890</strong></span>
-                            <a href="https://wa.me/6281234567890" target="_blank" rel="noopener noreferrer" class="fw-bold text-decoration-none" style="color: #1b4d24;">
+                            <span><i class="bi bi-whatsapp me-1 fw-bold"></i> Hotline Admin: <strong>{{ $adminWaDisplay }}</strong></span>
+                            <a href="https://wa.me/{{ $adminWaInternational }}" target="_blank" rel="noopener noreferrer" class="fw-bold text-decoration-none" style="color: #1b4d24;">
                                 Chat Langsung &rarr;
                             </a>
                         </div>
@@ -209,7 +211,7 @@
     <script>
         function submitComplaint(e) {
             e.preventDefault();
-            const adminWa = '6281234567890';
+            const adminWa = '{{ $adminWaInternational }}';
             const name = document.getElementById('complaint_name').value.trim();
             const phone = document.getElementById('complaint_phone').value.trim();
             const category = document.getElementById('complaint_category').value;

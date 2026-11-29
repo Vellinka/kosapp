@@ -1,0 +1,18 @@
+[package]
+name = "arvell/kosapp"
+version = "0.1.0"
+description = "KosApp Laravel Deployment"
+
+[dependencies]
+"php/php" = "^8.3"
+
+[fs]
+"/app" = "."
+
+[[command]]
+name = "run"
+module = "php/php:php"
+runner = "https://webc.org/runner/wasi"
+
+[command.annotations.wasi]
+main-args = ["-S", "0.0.0.0:8080", "-t", "/app/public"]

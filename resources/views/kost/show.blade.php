@@ -11,29 +11,33 @@
 @endphp
 
 <div class="mb-4">
-    <a href="{{ route('home') }}" class="text-decoration-none small fw-semibold d-inline-block mb-2" style="color: #1b4d24;">
-        &larr; Kembali ke Pilihan Daerah & Kos
+    <a href="{{ route('home') }}" class="text-decoration-none small fw-semibold d-inline-flex align-items-center gap-1 mb-3" style="color: #1b4d24;">
+        <i class="bi bi-arrow-left"></i> Kembali ke Pilihan Daerah & Kos
     </a>
-    <div class="bg-white rounded-4 p-4 shadow-sm border border-white">
+
+    <div class="rounded-4 p-4 shadow-sm border-0 position-relative overflow-hidden"
+         style="background: linear-gradient(135deg, #ffffff 0%, #f3faf5 100%);">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
             <div>
-                <span class="badge rounded-pill px-3 py-1 mb-2" style="background-color: #e8f3ea; color: #1b4d24;">
+                <span class="badge rounded-pill px-3 py-2 mb-2 fw-semibold" style="background-color: #dcfce7; color: #166534;">
                     <i class="bi bi-geo-alt-fill me-1"></i>{{ $kost->area }}
                 </span>
                 <h3 class="fw-bold text-dark mb-1">{{ $kost->name }}</h3>
-                <p class="text-muted small mb-0">{{ $kost->address }}</p>
+                <p class="text-muted small mb-0">
+                    <i class="bi bi-pin-map me-1"></i>{{ $kost->address }}
+                </p>
             </div>
-            <div class="text-md-end">
-                <span class="fw-bold fs-5" style="color: #1b4d24;">{{ $rooms->count() }} Kamar</span>
-                <div class="text-muted small">Pilih kamar untuk mengajukan sewa</div>
+            <div class="text-md-end bg-white px-4 py-2 rounded-3 shadow-sm border">
+                <span class="fw-bold fs-4" style="color: #1b4d24;">{{ $rooms->count() }} Kamar</span>
+                <div class="text-muted small">Pilih kamar & tanggal masuk di bawah</div>
             </div>
         </div>
 
         {{-- Lokasi Google Maps --}}
-        <div class="mt-3 pt-3 border-top">
+        <div class="mt-4 pt-3 border-top">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
                 <span class="small fw-semibold text-dark">
-                    <i class="bi bi-map me-1" style="color: #1b4d24;"></i>Lokasi Properti Kos
+                    <i class="bi bi-map-fill me-1" style="color: #1b4d24;"></i>Lokasi Properti Kos
                 </span>
                 <a href="https://www.google.com/maps/search/?api=1&query={{ $mapsQuery }}"
                    target="_blank"
@@ -43,7 +47,7 @@
                     <i class="bi bi-box-arrow-up-right me-1"></i>Buka di Google Maps
                 </a>
             </div>
-            <div class="rounded-3 overflow-hidden border" style="height: 220px;">
+            <div class="rounded-3 overflow-hidden border shadow-sm" style="height: 220px;">
                 <iframe
                     width="100%"
                     height="100%"
@@ -59,18 +63,20 @@
 </div>
 
 @if (session('success'))
-    <div class="alert alert-success rounded-3 small">
-        {{ session('success') }}
+    <div class="alert alert-success border-0 shadow-sm rounded-3 small d-flex align-items-center gap-2">
+        <i class="bi bi-check-circle-fill fs-5"></i>
+        <span>{{ session('success') }}</span>
     </div>
 @endif
 
 @if ($errors->any())
-    <div class="alert alert-danger rounded-3 small">
-        {{ $errors->first() }}
+    <div class="alert alert-danger border-0 shadow-sm rounded-3 small d-flex align-items-center gap-2">
+        <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+        <span>{{ $errors->first() }}</span>
     </div>
 @endif
 
-<div class="row g-4">
+<div class="row g-4 mt-1">
     @forelse ($rooms as $index => $room)
         @php
             $defaultImg = $fallbackImages[$index % count($fallbackImages)];
@@ -93,46 +99,73 @@
         @endphp
 
         <div class="col-md-6 col-lg-4">
-            <div class="card h-100 border-0 rounded-4 shadow-sm overflow-hidden bg-white">
-                <div class="position-relative" style="height: 195px; background-color: #eef3ef;">
+            <div class="card h-100 border-0 rounded-4 shadow-sm overflow-hidden bg-white room-card">
+                <div class="position-relative" style="height: 205px; background-color: #eef3ef;">
                     <img src="{{ $imgSrc }}"
                          alt="Kamar {{ $room->room_number }}"
-                         class="w-100 h-100"
+                         class="w-100 h-100 room-img"
                          style="object-fit: cover;"
                          onerror="this.onerror=null;this.src='{{ $defaultImg }}';">
                     <span class="badge rounded-pill position-absolute top-0 end-0 m-3 px-3 py-2 shadow-sm {{ $isAvailable ? 'bg-success' : 'bg-secondary' }}">
-                        {{ $isAvailable ? 'Tersedia' : 'Terisi' }}
+                        {{ $isAvailable ? '● Tersedia' : '● Terisi' }}
+                    </span>
+                    <span class="badge rounded-pill position-absolute bottom-0 start-0 m-3 px-3 py-1 bg-dark bg-opacity-75 text-white">
+                        {{ $room->type ?? 'Kamar Kos' }}
                     </span>
                 </div>
 
                 <div class="card-body p-4 d-flex flex-column justify-content-between">
                     <div>
-                        <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                        <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
                             <h5 class="fw-bold text-dark mb-0">Kamar {{ $room->room_number }}</h5>
+                            <span class="fw-bold fs-6" style="color: #1b4d24;">
+                                Rp {{ number_format($room->price_per_month ?? $room->price ?? 0, 0, ',', '.') }}
+                                <span class="text-muted fw-normal small">/bln</span>
+                            </span>
                         </div>
-                        <div class="text-muted small fw-semibold mb-2">
-                            {{ $room->type ?? 'Kamar Kos' }}
-                        </div>
+
                         @if (filled($room->description))
-                            <p class="text-muted small mb-3" style="line-height: 1.5;">
+                            <p class="text-muted small mb-3" style="line-height: 1.55;">
                                 {{ $room->description }}
+                            </p>
+                        @else
+                            <p class="text-muted small mb-3" style="line-height: 1.55;">
+                                Kamar nyaman, bersih, siap huni dengan akses strategis.
                             </p>
                         @endif
                     </div>
 
                     <div class="pt-3 border-top">
-                        <div class="fw-bold fs-6 mb-3" style="color: #1b4d24;">
-                            Rp {{ number_format($room->price_per_month ?? $room->price ?? 0, 0, ',', '.') }}
-                            <span class="text-muted fw-normal small">/ bulan</span>
-                        </div>
-
                         @if ($isAvailable)
                             @auth
                                 @if (auth()->user()->role === 'penghuni')
                                     <form action="{{ route('penghuni.contracts.store') }}" method="POST">
                                         @csrf
                                         <input type="hidden" name="room_id" value="{{ $room->id }}">
-                                        <button type="submit" class="btn-kos-solid w-100 py-2 border-0">
+
+                                        <div class="row g-2 mb-3">
+                                            <div class="col-7">
+                                                <label class="form-label small text-muted fw-semibold mb-1">Tanggal Masuk</label>
+                                                <input type="date"
+                                                       name="start_date"
+                                                       class="form-control form-control-sm rounded-3"
+                                                       value="{{ old('start_date', date('Y-m-d')) }}"
+                                                       min="{{ date('Y-m-d') }}"
+                                                       required>
+                                            </div>
+                                            <div class="col-5">
+                                                <label class="form-label small text-muted fw-semibold mb-1">Durasi (Bln)</label>
+                                                <input type="number"
+                                                       name="duration_months"
+                                                       class="form-control form-control-sm rounded-3"
+                                                       value="{{ old('duration_months', 1) }}"
+                                                       min="1"
+                                                       max="12"
+                                                       required>
+                                            </div>
+                                        </div>
+
+                                        <button type="submit" class="btn-kos-solid w-100 py-2 border-0 rounded-3 fw-semibold">
                                             Ajukan Sewa Kamar
                                         </button>
                                     </form>
@@ -144,7 +177,7 @@
                                 @endif
                             @else
                                 <a href="{{ route('login') }}"
-                                   class="btn-kos-solid w-100 py-2 text-center d-block text-decoration-none">
+                                   class="btn-kos-solid w-100 py-2 text-center d-block text-decoration-none rounded-3 fw-semibold">
                                     Login untuk Ajukan Sewa
                                 </a>
                             @endauth
@@ -165,4 +198,20 @@
         </div>
     @endforelse
 </div>
+
+<style>
+    .room-card {
+        transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+    .room-card:hover {
+        transform: translateY(-6px);
+        box-shadow: 0 14px 28px rgba(27, 77, 36, 0.14) !important;
+    }
+    .room-card .room-img {
+        transition: transform 0.4s ease;
+    }
+    .room-card:hover .room-img {
+        transform: scale(1.04);
+    }
+</style>
 @endsection

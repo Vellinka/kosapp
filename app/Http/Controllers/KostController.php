@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Kost;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -32,7 +33,7 @@ class KostController extends Controller
     {
         $kosts = Kost::withCount('rooms')->latest()->get();
 
-        $regions =$kosts
+        $regions = $kosts
             ->map(fn ($k) => RoomController::splitArea($k->area)['region'])
             ->filter()
             ->unique()
@@ -45,13 +46,15 @@ class KostController extends Controller
     {
         $allKosts = Kost::select('area')->get();
 
-        $existingRegions =$allKosts
+        $existingRegions = $allKosts
             ->map(fn ($k) => RoomController::splitArea($k->area)['region'])
             ->filter()
             ->unique()
             ->values();
 
-        $defaultRegion = $request->query('region', 'Bogor');$defaultSublocation = $request->query('sublocation', '');$facilitiesList = self::FACILITIES_LIST;
+        $defaultRegion = $request->query('region', 'Bogor');
+        $defaultSublocation = $request->query('sublocation', '');
+        $facilitiesList = self::FACILITIES_LIST;
 
         return view('admin.kosts.create', compact(
             'existingRegions',
@@ -63,7 +66,7 @@ class KostController extends Controller
 
     public function store(Request $request)
     {
-        $validated =$request->validate([
+        $validated = $request->validate([
             'name' => 'required|string|max:120',
             'region' => 'required|string|max:100',
             'sublocation' => 'nullable|string|max:120',
@@ -73,22 +76,25 @@ class KostController extends Controller
             'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
         ]);
 
-        $region = trim($validated['region']);$sublocation = trim((string) ($validated['sublocation'] ?? ''));$formattedArea = $sublocation !== '' ? ($region . ' | ' . $sublocation) :$region;
+        $region = trim($validated['region']);
+        $sublocation = trim((string) ($validated['sublocation'] ?? ''));
+        $formattedArea = $sublocation !== '' ? ($region . ' | ' . $sublocation) : $region;
 
         $facilitiesText = !empty($validated['facilities'])
             ? implode(', ', $validated['facilities'])
             : null;
 
         $baseSlug = Str::slug($validated['name']) ?: 'kost';
-        $slug =$baseSlug;
+        $slug = $baseSlug;
         $counter = 1;
 
-        while (Kost::where('slug', $slug)->exists()) {$slug = $baseSlug . '-' .$counter++;
+        while (Kost::where('slug', $slug)->exists()) {
+            $slug = $baseSlug . '-' . $counter++;
         }
 
         $imagePath = 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=800';
         if ($request->hasFile('image')) {
-            $imagePath =$request->file('image')->store('kosts', 'public');
+            $imagePath = $this->uploadKostImage($request->file('image'));
         }
 
         Kost::create([
@@ -107,14 +113,15 @@ class KostController extends Controller
     {
         $allKosts = Kost::select('area')->get();
 
-        $existingRegions =$allKosts
+        $existingRegions = $allKosts
             ->map(fn ($k) => RoomController::splitArea($k->area)['region'])
             ->filter()
             ->unique()
             ->values();
 
-        $parsed = RoomController::splitArea($kost->area);$facilitiesList = self::FACILITIES_LIST;
-        $selectedFacilities = array_filter(array_map('trim', explode(',', (string)$kost->description)));
+        $parsed = RoomController::splitArea($kost->area);
+        $facilitiesList = self::FACILITIES_LIST;
+        $selectedFacilities = array_filter(array_map('trim', explode(',', (string) $kost->description)));
 
         return view('admin.kosts.edit', compact(
             'kost',
@@ -125,9 +132,9 @@ class KostController extends Controller
         ));
     }
 
-    public function update(Request $request, Kost$kost)
+    public function update(Request $request, Kost $kost)
     {
-        $validated =$request->validate([
+        $validated = $request->validate([
             'name' => 'required|string|max:120',
             'region' => 'required|string|max:100',
             'sublocation' => 'nullable|string|max:120',
@@ -137,19 +144,18 @@ class KostController extends Controller
             'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
         ]);
 
-        $region = trim($validated['region']);$sublocation = trim((string) ($validated['sublocation'] ?? ''));$formattedArea = $sublocation !== '' ? ($region . ' | ' . $sublocation) :$region;
+        $region = trim($validated['region']);
+        $sublocation = trim((string) ($validated['sublocation'] ?? ''));
+        $formattedArea = $sublocation !== '' ? ($region . ' | ' . $sublocation) : $region;
 
         $facilitiesText = !empty($validated['facilities'])
             ? implode(', ', $validated['facilities'])
             : null;
 
-        $imagePath =$kost->image;
+        $imagePath = $kost->image;
         if ($request->hasFile('image')) {
-            if ($kost->image && !Str::startsWith($kost->image, ['http://', 'https://'])) {
-                $oldClean = ltrim(preg_replace('#^(storage/\vert{}public/)#', '', $kost->image), '/');
-                Storage::disk('public')->delete($oldClean);
-            }
-            $imagePath =$request->file('image')->store('kosts', 'public');
+            $this->deleteOldKostImage($kost->image);
+            $imagePath = $this->uploadKostImage($request->file('image'));
         }
 
         $kost->update([
@@ -165,12 +171,48 @@ class KostController extends Controller
 
     public function destroy(Kost $kost)
     {
-        if ($kost->image && !Str::startsWith($kost->image, ['http://', 'https://'])) {
-            $oldClean = ltrim(preg_replace('#^(storage/\vert{}public/)#', '', $kost->image), '/');
-            Storage::disk('public')->delete($oldClean);
+        $this->deleteOldKostImage($kost->image);
+        $kost->delete();
+
+        return redirect()->route('admin.kosts.index')->with('success', 'Properti kos berhasil dihapus.');
+    }
+
+    /**
+     * Simpan file gambar langsung ke public/images/kosts agar terbaca tanpa storage:link
+     */
+    private function uploadKostImage($file): string
+    {
+        $destinationPath = public_path('images/kosts');
+        if (!File::exists($destinationPath)) {
+            File::makeDirectory($destinationPath, 0755, true);
         }
 
-        $kost->delete();
-        return redirect()->route('admin.kosts.index')->with('success', 'Properti kos berhasil dihapus.');
+        $safeName = Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)) ?: 'kost';
+        $extension = $file->getClientOriginalExtension() ?: 'jpg';
+        $filename = time() . '_' . $safeName . '.' . $extension;
+
+        $file->move($destinationPath, $filename);
+
+        return 'images/kosts/' . $filename;
+    }
+
+    /**
+     * Hapus file gambar lama dari public/ atau storage/public/
+     */
+    private function deleteOldKostImage(?string $imagePath): void
+    {
+        if (!$imagePath || Str::startsWith($imagePath, ['http://', 'https://'])) {
+            return;
+        }
+
+        $cleanPath = ltrim(preg_replace('#^(storage/|public/)#', '', $imagePath), '/');
+
+        if (File::exists(public_path($cleanPath))) {
+            File::delete(public_path($cleanPath));
+        }
+
+        if (Storage::disk('public')->exists($cleanPath)) {
+            Storage::disk('public')->delete($cleanPath);
+        }
     }
 }

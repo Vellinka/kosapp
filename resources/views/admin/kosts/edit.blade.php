@@ -63,8 +63,9 @@
                                                value="{{ $facility }}"
                                                id="facility_edit_{{ $idx }}"
                                                {{ in_array($facility, $checkedFacilities) ? 'checked' : '' }}>
-                                        <label class="form-check-label small" for="facility_edit_{{ $idx }}">
-                                            {{ $facility }}
+                                        <label class="form-check-label small d-inline-flex align-items-center gap-2" for="facility_edit_{{ $idx }}">
+                                            <i class="bi {{ \App\Http\Controllers\KostController::getFacilityIcon($facility) }}" style="color: #1b4d24;"></i>
+                                            <span>{{ $facility }}</span>
                                         </label>
                                     </div>
                                 </div>

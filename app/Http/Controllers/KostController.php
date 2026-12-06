@@ -29,6 +29,30 @@ class KostController extends Controller
         'Penjaga / Keamanan Kos',
     ];
 
+    public const FACILITY_ICONS = [
+        'WiFi Cepat' => 'bi-wifi',
+        'AC' => 'bi-snow',
+        'Kamar Mandi Dalam' => 'bi-droplet-fill',
+        'Water Heater' => 'bi-thermometer-sun',
+        'Kasur & Bantal' => 'bi-hospital',
+        'Lemari Pakaian' => 'bi-door-closed-fill',
+        'Meja & Kursi Belajar' => 'bi-lamp-fill',
+        'Dapur Bersama' => 'bi-fire',
+        'Kulkas Bersama' => 'bi-box-seam-fill',
+        'Mesin Cuci / Laundry' => 'bi-recycle',
+        'Area Jemur' => 'bi-brightness-high-fill',
+        'Parkir Motor' => 'bi-bicycle',
+        'Parkir Mobil' => 'bi-car-front-fill',
+        'CCTV 24 Jam' => 'bi-camera-video-fill',
+        'Akses 24 Jam' => 'bi-key-fill',
+        'Penjaga / Keamanan Kos' => 'bi-shield-check',
+    ];
+
+    public static function getFacilityIcon(string $facility): string
+    {
+        return self::FACILITY_ICONS[trim($facility)] ?? 'bi-check-circle-fill';
+    }
+
     public function index()
     {
         $kosts = Kost::withCount('rooms')->latest()->get();

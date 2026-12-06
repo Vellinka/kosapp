@@ -11,6 +11,7 @@
         'https://images.unsplash.com/photo-1540518614846-7eded433c457?w=800',
     ];
     $mapsQuery = urlencode(trim($kost->name . ' ' . $kost->address . ' ' . $kost->area));
+    $kostFacilities = array_filter(array_map('trim', explode(',', (string) $kost->description)));
 @endphp
 
 <style>
@@ -73,6 +74,24 @@
                 <div class="text-muted small">Pilih kamar & tanggal masuk di bawah</div>
             </div>
         </div>
+
+        {{-- Daftar Fasilitas Kos + Ikon --}}
+        @if (!empty($kostFacilities))
+            <div class="mt-4 pt-3 border-top">
+                <span class="small fw-semibold text-dark d-block mb-2">
+                    <i class="bi bi-stars me-1" style="color: #1b4d24;"></i>Fasilitas Properti Kos
+                </span>
+                <div class="d-flex flex-wrap gap-2">
+                    @foreach ($kostFacilities as $facility)
+                        <span class="badge rounded-pill px-3 py-2 fw-medium d-inline-flex align-items-center gap-2"
+                              style="background-color: #eef7f0; color: #1b4d24; border: 1px solid #cde4d2; font-size: 0.8rem;">
+                            <i class="bi {{ \App\Http\Controllers\KostController::getFacilityIcon($facility) }}"></i>
+                            <span>{{ $facility }}</span>
+                        </span>
+                    @endforeach
+                </div>
+            </div>
+        @endif
 
         {{-- Lokasi Google Maps --}}
         <div class="mt-4 pt-3 border-top">

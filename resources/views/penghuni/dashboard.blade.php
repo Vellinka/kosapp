@@ -50,7 +50,7 @@
 @if ($errors->any())
     <div class="alert alert-danger border-0 shadow-sm rounded-3 mb-4">
         <ul class="mb-0 ps-3">
-            @foreach ($errors->all() as $error)
+            @foreach ($errors->all() as$error)
                 <li>{{ $error }}</li>
             @endforeach
         </ul>
@@ -71,7 +71,7 @@
                 </span>
             @endif
             <div class="text-muted small mt-1">
-                <i class="bi bi-calendar-range me-1"></i>Periode Sewa: <strong>{{ $contract->start_date }}</strong> s/d <strong>{{ $contract->end_date }}</strong>
+                <i class="bi bi-calendar-range me-1"></i>Periode Sewa: <strong>{{ $contract->start_date }}</strong> s/d <strong>{{$contract->end_date }}</strong>
             </div>
         </div>
         <div>
@@ -140,12 +140,38 @@
                             @if($invoice->status === 'unpaid')
                                 <form action="{{ route('penghuni.payments.store', $invoice->id) }}" method="POST" enctype="multipart/form-data" class="d-flex flex-wrap gap-2">
                                     @csrf
-                                    <input type="file" name="proof_image" class="form-control form-control-sm" style="max-width: 210px;" accept="image/*" required>
+                                    <input type="file" name="proof_image" class="form-control form-control-sm" style="max-width: 210px;" accept="image/jpg,image/jpeg,image/png,image/webp" required>
                                     <input type="text" name="note" class="form-control form-control-sm" style="max-width: 160px;" placeholder="Catatan (opsional)">
                                     <button type="submit" class="btn btn-sm btn-dark">Upload Bukti</button>
                                 </form>
                             @elseif($invoice->payment)
-                                <a href="{{ asset('storage/' . $invoice->payment->proof_image) }}" target="_blank" class="btn btn-sm btn-outline-secondary">Lihat Bukti</a>
+                                @php
+                                    $rawProof = (string)$invoice->payment->proof_image;
+                                    $proofSrc = '';
+
+                                    if (\Illuminate\Support\Str::startsWith($rawProof, ['data:image/', 'http://', 'https://'])) {
+                                        $proofSrc =$rawProof;
+                                    } else {
+                                        $cleanProof = ltrim(preg_replace('#^(storage/\vert{}public/)#', '', $rawProof), '/');
+                                        if (file_exists(public_path('storage/' . $cleanProof))) {
+                                            $proofSrc = asset('storage/' .$cleanProof);
+                                        } elseif (file_exists(public_path($cleanProof))) {
+                                            $proofSrc = asset($cleanProof);
+                                        }
+                                    }
+                                @endphp
+
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-secondary"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#tenantProofModal"
+                                        data-proof-src="{{ $proofSrc }}"
+                                        data-proof-period="{{ $invoice->month_period }} - Rp {{ number_format($invoice->amount, 0, ',', '.') }}"
+                                        data-proof-date="{{ $invoice->payment->payment_date ?? '-' }}"
+                                        data-proof-note="{{ $invoice->payment->note ?? '-' }}"
+                                        onclick="openTenantProofModal(this)">
+                                    <i class="bi bi-image me-1"></i>Lihat Bukti
+                                </button>
                             @endif
                         </td>
                     </tr>
@@ -176,4 +202,42 @@
     </div>
 </div>
 @endforelse
-@endsection
+
+{{-- Modal Preview Bukti Pembayaran Penghuni --}}
+<div class="modal fade" id="tenantProofModal" tabindex="-1" aria-labelledby="tenantProofModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 rounded-4 shadow-lg overflow-hidden">
+            <div class="modal-header text-white border-0 py-3 px-4" style="background: linear-gradient(125deg, #143e1d 0%, #1b4d24 100%);">
+                <div>
+                    <h5 class="modal-title fw-bold mb-0" id="tenantProofModalLabel">
+                        <i class="bi bi-receipt-cutoff me-2"></i>Bukti Pembayaran Anda
+                    </h5>
+                    <small class="text-white-50" id="tenantProofPeriod"></small>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4 text-center bg-light">
+                <div class="bg-white rounded-3 p-3 border mb-3 text-start small">
+                    <div class="row g-2">
+                        <div class="col-md-6">
+                            <span class="text-muted">Tanggal Unggah:</span>
+                            <strong class="d-block text-dark" id="tenantProofDate"></strong>
+                        </div>
+                        <div class="col-md-6">
+                            <span class="text-muted">Catatan Pembayaran:</span>
+                            <strong class="d-block text-dark" id="tenantProofNote"></strong>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="tenantProofImgContainer">
+                    <img id="tenantProofImg"
+                         src=""
+                         alt="Bukti Pembayaran"
+                         class="img-fluid rounded-3 shadow-sm border"
+                         style="max-height: 460px; object-fit: contain;">
+                </div>
+
+                <div id="tenantProofMissingAlert" class="alert alert-warning border-0 rounded-3 small mb-0 d-none">
+                    <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                    Gambar bukti pembayaran

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Kost;
 use App\Models\Room;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class RoomController extends Controller
 {
@@ -109,11 +110,18 @@ class RoomController extends Controller
     {
         $data = $request->validate([
             'kost_id' => 'required|exists:kosts,id',
-            'room_number' => 'required|string|max:50',
+            'room_number' => [
+                'required',
+                'string',
+                'max:50',
+                Rule::unique('rooms')->where(fn ($query) => $query->where('kost_id', $request->kost_id)),
+            ],
             'price_per_month' => 'required|numeric|min:0',
             'status' => 'required|string|max:50',
             'description' => 'nullable|string',
             'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+        ], [
+            'room_number.unique' => 'Nomor kamar ini sudah terdaftar di lokasi kos tersebut. Gunakan nomor kamar lain.',
         ]);
 
         if ($request->hasFile('image')) {
@@ -140,11 +148,20 @@ class RoomController extends Controller
     {
         $data = $request->validate([
             'kost_id' => 'required|exists:kosts,id',
-            'room_number' => 'required|string|max:50',
+            'room_number' => [
+                'required',
+                'string',
+                'max:50',
+                Rule::unique('rooms')
+                    ->where(fn ($query) => $query->where('kost_id', $request->kost_id))
+                    ->ignore($room->id),
+            ],
             'price_per_month' => 'required|numeric|min:0',
             'status' => 'required|string|max:50',
             'description' => 'nullable|string',
             'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+        ], [
+            'room_number.unique' => 'Nomor kamar ini sudah terdaftar di lokasi kos tersebut. Gunakan nomor kamar lain.',
         ]);
 
         if ($request->hasFile('image')) {

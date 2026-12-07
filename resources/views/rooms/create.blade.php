@@ -31,7 +31,7 @@
                 </div>
             @endif
 
-            <form action="{{ route('admin.rooms.store') }}" method="POST">
+            <form action="{{ route('admin.rooms.store') }}" method="POST" enctype="multipart/form-data">
                 @csrf
 
                 @if (isset($selectedKost) && $selectedKost)
@@ -80,8 +80,17 @@
                 </div>
 
                 <div class="mb-4">
-                    <label class="form-label fw-semibold small">URL Foto Kamar (Opsional)</label>
-                    <input type="text" name="image" class="form-control rounded-3 py-2" value="{{ old('image') }}" placeholder="https://...">
+                    <label class="form-label fw-semibold small">Upload Foto Kamar (Opsional)</label>
+                    <input type="file"
+                           name="image"
+                           class="form-control rounded-3 py-2"
+                           accept="image/jpg,image/jpeg,image/png,image/webp"
+                           onchange="previewCreateRoomImage(event)">
+                    <div class="form-text small">Format JPG, PNG, atau WEBP maksimal 2 MB. Kosongkan jika ingin memakai foto default.</div>
+
+                    <div id="createRoomPreviewWrapper" class="mt-3 d-none">
+                        <img id="createRoomPreviewImg" src="" alt="Preview Foto Kamar" class="rounded-3 border shadow-sm" style="max-height: 180px; object-fit: cover;">
+                    </div>
                 </div>
 
                 <button type="submit" class="btn-kos-solid w-100 py-2 border-0">
@@ -91,4 +100,20 @@
         </div>
     </div>
 </div>
+
+<script>
+    function previewCreateRoomImage(event) {
+        const file = event.target.files[0];
+        const wrapper = document.getElementById('createRoomPreviewWrapper');
+        const img = document.getElementById('createRoomPreviewImg');
+
+        if (file) {
+            img.src = URL.createObjectURL(file);
+            wrapper.classList.remove('d-none');
+        } else {
+            img.src = '';
+            wrapper.classList.add('d-none');
+        }
+    }
+</script>
 @endsection

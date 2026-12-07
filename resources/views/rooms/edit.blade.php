@@ -1,6 +1,21 @@
 @extends('layouts.app')
 
 @section('content')
+@php
+    $rawRoomImage = (string) ($room->image ?? '');
+    $currentRoomImage = '';
+    if (\Illuminate\Support\Str::startsWith($rawRoomImage, ['data:image/', 'http://', 'https://'])) {
+        $currentRoomImage = $rawRoomImage;
+    } elseif ($rawRoomImage !== '') {
+        $cleanPath = ltrim(preg_replace('#^(storage/|public/)#', '', $rawRoomImage), '/');
+        if (file_exists(public_path('storage/' . $cleanPath))) {
+            $currentRoomImage = asset('storage/' . $cleanPath);
+        } elseif (file_exists(public_path($cleanPath))) {
+            $currentRoomImage = asset($cleanPath);
+        }
+    }
+@endphp
+
 <div class="row justify-content-center">
     <div class="col-lg-7">
         <div class="mb-3">
@@ -21,7 +36,7 @@
                 </div>
             @endif
 
-            <form action="{{ route('admin.rooms.update', $room) }}" method="POST">
+            <form action="{{ route('admin.rooms.update', $room) }}" method="POST" enctype="multipart/form-data">
                 @csrf
                 @method('PUT')
 
@@ -65,8 +80,22 @@
                 </div>
 
                 <div class="mb-4">
-                    <label class="form-label fw-semibold small">URL Foto Kamar (Opsional)</label>
-                    <input type="text" name="image" class="form-control rounded-3 py-2" value="{{ old('image', $room->image) }}">
+                    <label class="form-label fw-semibold small">Upload Foto Kamar Baru (Opsional)</label>
+                    <input type="file"
+                           name="image"
+                           class="form-control rounded-3 py-2"
+                           accept="image/jpg,image/jpeg,image/png,image/webp"
+                           onchange="previewEditRoomImage(event)">
+                    <div class="form-text small">Biarkan kosong jika tidak ingin mengganti foto kamar saat ini (JPG/PNG/WEBP, maks. 2 MB).</div>
+
+                    <div id="editRoomPreviewWrapper" class="mt-3 {{ $currentRoomImage ? '' : 'd-none' }}">
+                        <div class="small text-muted mb-1">Foto Kamar:</div>
+                        <img id="editRoomPreviewImg"
+                             src="{{ $currentRoomImage }}"
+                             alt="Foto Kamar {{ $room->room_number }}"
+                             class="rounded-3 border shadow-sm"
+                             style="max-height: 180px; object-fit: cover;">
+                    </div>
                 </div>
 
                 <button type="submit" class="btn-kos-solid w-100 py-2 border-0">
@@ -76,4 +105,17 @@
         </div>
     </div>
 </div>
+
+<script>
+    function previewEditRoomImage(event) {
+        const file = event.target.files[0];
+        const wrapper = document.getElementById('editRoomPreviewWrapper');
+        const img = document.getElementById('editRoomPreviewImg');
+
+        if (file) {
+            img.src = URL.createObjectURL(file);
+            wrapper.classList.remove('d-none');
+        }
+    }
+</script>
 @endsection

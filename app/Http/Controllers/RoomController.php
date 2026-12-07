@@ -8,6 +8,8 @@ use Illuminate\Http\Request;
 
 class RoomController extends Controller
 {
+    public const DEFAULT_ROOM_IMAGE = 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=800';
+
     public static function splitArea(?string $area): array
     {
         $raw = trim((string) $area);
@@ -106,17 +108,25 @@ class RoomController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
-            'kost_id' => 'nullable|exists:kosts,id',
+            'kost_id' => 'required|exists:kosts,id',
             'room_number' => 'required|string|max:50',
             'price_per_month' => 'required|numeric|min:0',
             'status' => 'required|string|max:50',
             'description' => 'nullable|string',
-            'image' => 'nullable|string',
+            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
         ]);
+
+        if ($request->hasFile('image')) {
+            $data['image'] = $this->encodeRoomImage($request->file('image'));
+        } else {
+            $data['image'] = self::DEFAULT_ROOM_IMAGE;
+        }
+
+        $data['description'] = trim((string) ($data['description'] ?? ''));
 
         Room::create($data);
 
-        return redirect()->route('admin.rooms.index', !empty($data['kost_id']) ? ['kost_id' => $data['kost_id']] : [])
+        return redirect()->route('admin.rooms.index', ['kost_id' => $data['kost_id']])
             ->with('success', 'Kamar berhasil ditambahkan.');
     }
 
@@ -129,17 +139,25 @@ class RoomController extends Controller
     public function update(Request $request, Room $room)
     {
         $data = $request->validate([
-            'kost_id' => 'nullable|exists:kosts,id',
+            'kost_id' => 'required|exists:kosts,id',
             'room_number' => 'required|string|max:50',
             'price_per_month' => 'required|numeric|min:0',
             'status' => 'required|string|max:50',
             'description' => 'nullable|string',
-            'image' => 'nullable|string',
+            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
         ]);
+
+        if ($request->hasFile('image')) {
+            $data['image'] = $this->encodeRoomImage($request->file('image'));
+        } else {
+            unset($data['image']);
+        }
+
+        $data['description'] = trim((string) ($data['description'] ?? ''));
 
         $room->update($data);
 
-        return redirect()->route('admin.rooms.index', $room->kost_id ? ['kost_id' => $room->kost_id] : [])
+        return redirect()->route('admin.rooms.index', ['kost_id' => $room->kost_id])
             ->with('success', 'Data kamar berhasil diperbarui.');
     }
 
@@ -150,5 +168,38 @@ class RoomController extends Controller
 
         return redirect()->route('admin.rooms.index', $kostId ? ['kost_id' => $kostId] : [])
             ->with('success', 'Kamar berhasil dihapus.');
+    }
+
+    private function encodeRoomImage($file): string
+    {
+        $mime = $file->getMimeType();
+        $rawContent = file_get_contents($file->getRealPath());
+
+        if (function_exists('imagecreatefromstring')) {
+            $srcImage = @imagecreatefromstring($rawContent);
+            if ($srcImage !== false) {
+                $origW = imagesx($srcImage);
+                $origH = imagesy($srcImage);
+                $maxW = 900;
+
+                if ($origW > $maxW) {
+                    $newW = $maxW;
+                    $newH = (int) round(($origH / $origW) * $maxW);
+                    $resized = imagecreatetruecolor($newW, $newH);
+                    imagecopyresampled($resized, $srcImage, 0, 0, 0, 0, $newW, $newH, $origW, $origH);
+                    imagedestroy($srcImage);
+                    $srcImage = $resized;
+                }
+
+                ob_start();
+                imagejpeg($srcImage, null, 80);
+                $compressed = ob_get_clean();
+                imagedestroy($srcImage);
+
+                return 'data:image/jpeg;base64,' . base64_encode($compressed);
+            }
+        }
+
+        return 'data:' . $mime . ';base64,' . base64_encode($rawContent);
     }
 }

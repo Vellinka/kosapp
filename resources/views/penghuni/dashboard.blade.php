@@ -50,7 +50,7 @@
 @if ($errors->any())
     <div class="alert alert-danger border-0 shadow-sm rounded-3 mb-4">
         <ul class="mb-0 ps-3">
-            @foreach ($errors->all() as$error)
+            @foreach ($errors->all() as $error)
                 <li>{{ $error }}</li>
             @endforeach
         </ul>
@@ -58,7 +58,7 @@
 @endif
 
 {{-- Daftar Kontrak Aktif / Riwayat Sewa Penghuni --}}
-@forelse(($contracts ?? []) as $contract)
+@forelse($contracts as $contract)
 <div class="card shadow-sm border-0 rounded-4 mb-4 bg-white">
     <div class="card-header bg-white py-3 px-4 d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom">
         <div>
@@ -71,7 +71,7 @@
                 </span>
             @endif
             <div class="text-muted small mt-1">
-                <i class="bi bi-calendar-range me-1"></i>Periode Sewa: <strong>{{ $contract->start_date }}</strong> s/d <strong>{{$contract->end_date }}</strong>
+                <i class="bi bi-calendar-range me-1"></i>Periode Sewa: <strong>{{ $contract->start_date }}</strong> s/d <strong>{{ $contract->end_date }}</strong>
             </div>
         </div>
         <div>
@@ -122,7 +122,7 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @forelse(($contract->invoices ?? []) as $invoice)
+                    @forelse($contract->invoices as $invoice)
                     <tr>
                         <td>{{ $invoice->month_period }}</td>
                         <td class="fw-semibold">Rp {{ number_format($invoice->amount, 0, ',', '.') }}</td>
@@ -146,15 +146,15 @@
                                 </form>
                             @elseif($invoice->payment)
                                 @php
-                                    $rawProof = (string)$invoice->payment->proof_image;
+                                    $rawProof = (string) $invoice->payment->proof_image;
                                     $proofSrc = '';
 
                                     if (\Illuminate\Support\Str::startsWith($rawProof, ['data:image/', 'http://', 'https://'])) {
-                                        $proofSrc =$rawProof;
+                                        $proofSrc = $rawProof;
                                     } else {
-                                        $cleanProof = ltrim(preg_replace('#^(storage/\vert{}public/)#', '', $rawProof), '/');
+                                        $cleanProof = ltrim(preg_replace('#^(storage/|public/)#', '', $rawProof), '/');
                                         if (file_exists(public_path('storage/' . $cleanProof))) {
-                                            $proofSrc = asset('storage/' .$cleanProof);
+                                            $proofSrc = asset('storage/' . $cleanProof);
                                         } elseif (file_exists(public_path($cleanProof))) {
                                             $proofSrc = asset($cleanProof);
                                         }
@@ -240,4 +240,40 @@
 
                 <div id="tenantProofMissingAlert" class="alert alert-warning border-0 rounded-3 small mb-0 d-none">
                     <i class="bi bi-exclamation-triangle-fill me-1"></i>
-                    Gambar bukti pembayaran
+                    Gambar bukti pembayaran lama tidak tersedia karena reset server sebelumnya.
+                </div>
+            </div>
+            <div class="modal-footer border-0 bg-white px-4 py-3">
+                <button type="button" class="btn btn-secondary rounded-3 px-4" data-bs-dismiss="modal">Tutup</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function openTenantProofModal(btn) {
+        const src = btn.getAttribute('data-proof-src');
+        const period = btn.getAttribute('data-proof-period');
+        const date = btn.getAttribute('data-proof-date');
+        const note = btn.getAttribute('data-proof-note');
+
+        document.getElementById('tenantProofPeriod').textContent = period;
+        document.getElementById('tenantProofDate').textContent = date;
+        document.getElementById('tenantProofNote').textContent = note;
+
+        const imgEl = document.getElementById('tenantProofImg');
+        const imgContainer = document.getElementById('tenantProofImgContainer');
+        const missingAlert = document.getElementById('tenantProofMissingAlert');
+
+        if (src) {
+            imgEl.src = src;
+            imgContainer.classList.remove('d-none');
+            missingAlert.classList.add('d-none');
+        } else {
+            imgEl.src = '';
+            imgContainer.classList.add('d-none');
+            missingAlert.classList.remove('d-none');
+        }
+    }
+</script>
+@endsection

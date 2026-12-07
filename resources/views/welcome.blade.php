@@ -98,7 +98,7 @@
         @php
             $kostImg = $defaultKostImage;
             if (filled($kost->image)) {
-                if (\Illuminate\Support\Str::startsWith($kost->image, ['http://', 'https://'])) {
+                if (\Illuminate\Support\Str::startsWith($kost->image, ['http://', 'https://', 'data:image/'])) {
                     $kostImg = $kost->image;
                 } else {
                     $cleanPath = ltrim(preg_replace('#^(storage/|public/)#', '', $kost->image), '/');

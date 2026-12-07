@@ -202,30 +202,47 @@ class KostController extends Controller
     }
 
     /**
-     * Simpan file gambar langsung ke public/images/kosts agar terbaca tanpa storage:link
+     * Kompres dan konversi gambar ke Base64 Data URI agar permanen di database Aiven
      */
     private function uploadKostImage($file): string
     {
-        $destinationPath = public_path('images/kosts');
-        if (!File::exists($destinationPath)) {
-            File::makeDirectory($destinationPath, 0755, true);
+        $mime = $file->getMimeType();
+        $rawContent = file_get_contents($file->getRealPath());
+
+        if (function_exists('imagecreatefromstring')) {
+            $srcImage = @imagecreatefromstring($rawContent);
+            if ($srcImage !== false) {
+                $origW = imagesx($srcImage);
+                $origH = imagesy($srcImage);
+                $maxW = 800;
+
+                if ($origW > $maxW) {
+                    $newW = $maxW;
+                    $newH = (int) round(($origH / $origW) * $maxW);
+                    $resized = imagecreatetruecolor($newW, $newH);
+                    imagecopyresampled($resized, $srcImage, 0, 0, 0, 0, $newW, $newH, $origW, $origH);
+                    imagedestroy($srcImage);
+                    $srcImage = $resized;
+                }
+
+                ob_start();
+                imagejpeg($srcImage, null, 80);
+                $compressed = ob_get_clean();
+                imagedestroy($srcImage);
+
+                return 'data:image/jpeg;base64,' . base64_encode($compressed);
+            }
         }
 
-        $safeName = Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)) ?: 'kost';
-        $extension = $file->getClientOriginalExtension() ?: 'jpg';
-        $filename = time() . '_' . $safeName . '.' . $extension;
-
-        $file->move($destinationPath, $filename);
-
-        return 'images/kosts/' . $filename;
+        return 'data:' . $mime . ';base64,' . base64_encode($rawContent);
     }
 
     /**
-     * Hapus file gambar lama dari public/ atau storage/public/
+     * Hapus file gambar lama jika sebelumnya masih tersimpan secara lokal
      */
     private function deleteOldKostImage(?string $imagePath): void
     {
-        if (!$imagePath || Str::startsWith($imagePath, ['http://', 'https://'])) {
+        if (!$imagePath || Str::startsWith($imagePath, ['http://', 'https://', 'data:image/'])) {
             return;
         }
 

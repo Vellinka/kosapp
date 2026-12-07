@@ -14,7 +14,7 @@ class ContractController extends Controller
     // Dashboard Admin: Ringkasan Kamar, Kontrak, dan Tagihan
     public function adminDashboard()
     {
-        $contracts = Contract::with(['user', 'room', 'invoices.payment'])->latest()->get();
+        $contracts = Contract::with(['user', 'room.kost', 'invoices.payment'])->latest()->get();
         $totalRooms = Room::count();
         $availableRooms = Room::where('status', 'available')->count();
         $totalIncome = Invoice::where('status', 'paid')->sum('amount');
@@ -25,7 +25,7 @@ class ContractController extends Controller
     // Dashboard Penghuni: Kontrak Aktif & Tagihan
     public function penghuniDashboard()
     {
-        $contracts = Contract::with(['room', 'invoices.payment'])
+        $contracts = Contract::with(['room.kost', 'invoices.payment'])
             ->where('user_id', Auth::id())
             ->latest()
             ->get();
@@ -66,13 +66,13 @@ class ContractController extends Controller
     public function approve(Contract $contract)
     {
         $contract->update(['status' => 'active']);
-        $contract->room->update(['status' => 'occupied']);
+        $contract->room?->update(['status' => 'occupied']);
 
         // Otomatis menerbitkan tagihan bulan pertama
         Invoice::create([
             'contract_id' => $contract->id,
             'month_period' => Carbon::parse($contract->start_date)->translatedFormat('F Y'),
-            'amount' => $contract->room->price_per_month,
+            'amount' => $contract->room?->price_per_month ?? 0,
             'due_date' => Carbon::parse($contract->start_date)->addDays(7)->format('Y-m-d'),
             'status' => 'unpaid',
         ]);
@@ -97,7 +97,7 @@ class ContractController extends Controller
     public function endContract(Contract $contract)
     {
         $contract->update(['status' => 'ended']);
-        $contract->room->update(['status' => 'available']);
+        $contract->room?->update(['status' => 'available']);
 
         return back()->with('success', 'Kontrak telah berakhir. Status kamar kembali tersedia.');
     }
